@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AfterClass — Student & Faculty Portal</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+
+  <!-- HEADER WITH ROLE DROPDOWN -->
+  <header class="glass-nav sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      
+      <!-- Brand -->
+      <div class="flex items-center space-x-2.5">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <div>
+          <span class="text-lg font-extrabold tracking-tight text-slate-900">After<span class="text-brand-600">Class</span></span>
+          <span id="header-portal-label" class="hidden sm:inline-block ml-1.5 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 bg-brand-50 text-brand-700 rounded">Student Portal</span>
+        </div>
+      </div>
+
+      <!-- STUDENT NAVIGATION TABS -->
+      <nav id="student-nav" class="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <button onclick="app.switchStudentTab('doubt')" id="nav-doubt" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-brand-600 shadow-sm">
+          <i class="fa-solid fa-circle-question mr-1"></i> Ask Doubt
+        </button>
+        <button onclick="app.switchStudentTab('booking')" id="nav-booking" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-brand-600">
+          <i class="fa-regular fa-calendar-check mr-1"></i> Book Appointment
+        </button>
+        <button onclick="app.switchStudentTab('activity')" id="nav-activity" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-brand-600 relative">
+          <i class="fa-regular fa-clock mr-1"></i> My Activity
+          <span id="activity-badge-count" class="hidden ml-1 bg-brand-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+      </nav>
+
+      <!-- FACULTY NAVIGATION TABS -->
+      <nav id="faculty-nav" class="hidden flex items-center space-x-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <button onclick="app.switchFacultyTab('appointments')" id="nav-fac-appointments" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-brand-600 shadow-sm">
+          <i class="fa-regular fa-calendar-check mr-1"></i> Appointments
+          <span id="fac-pending-badge" class="hidden ml-1 bg-amber-500 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+        <button onclick="app.switchFacultyTab('doubts')" id="nav-fac-doubts" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-brand-600">
+          <i class="fa-solid fa-comments mr-1"></i> Solve Doubts
+          <span id="fac-open-doubts-badge" class="hidden ml-1 bg-brand-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+      </nav>
+
+      <!-- Role Switcher Dropdown -->
+      <div class="flex items-center space-x-2">
+        <img id="header-user-avatar" src="" alt="Profile" class="w-7 h-7 rounded-full object-cover hidden sm:block">
+        <div class="relative">
+          <select id="role-select" onchange="app.onRoleChange(this.value)" aria-label="Switch Role" class="bg-white border border-slate-200 text-slate-800 text-xs font-bold rounded-xl pl-3 pr-7 py-1.5 focus:ring-2 focus:ring-brand-500 focus:outline-none appearance-none cursor-pointer shadow-sm">
+            <option value="student">Student</option>
+            <option value="faculty">Faculty</option>
+          </select>
+          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ====================================================== -->
+    <!-- STUDENT INTERFACE                                      -->
+    <!-- ====================================================== -->
+    <div id="student-workspace" class="space-y-6">
+
+      <!-- STUDENT NOTICES BANNER (e.g. Faculty Cancellation Notice) -->
+      <div id="student-notices-container" class="hidden space-y-2"></div>
+
+      <!-- STUDENT TAB 1: ASK A DOUBT (Type -> Branch -> Section -> Faculty) -->
+      <section id="tab-doubt" class="student-tab space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-6">
+          <div class="border-b border-slate-100 pb-4">
+            <h1 class="text-xl font-bold text-slate-900">Ask an Academic Doubt</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Select Doubt Type &rarr; Branch &rarr; Section &rarr; Faculty.</p>
+          </div>
+
+          <form id="doubt-form" onsubmit="app.submitDoubt(event)" class="space-y-6">
+            <!-- Step 1: Doubt Type -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] mr-1.5">1</span>
+                Select Doubt Type
+              </label>
+              <div id="doubt-type-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+            </div>
+
+            <!-- Step 2, 3, 4: Branch -> Section -> Faculty -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-100">
+              <div>
+                <label for="doubt-branch" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] mr-1">2</span>
+                  Branch
+                </label>
+                <select id="doubt-branch" onchange="app.onDoubtBranchChange(this.value)" required class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none font-medium"></select>
+              </div>
+
+              <div>
+                <label for="doubt-section" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] mr-1">3</span>
+                  Section
+                </label>
+                <input
+                  type="text"
+                  id="doubt-section"
+                  list="section-suggestions"
+                  oninput="app.onDoubtSectionChange(this.value)"
+                  placeholder="Enter section (e.g. K2P26XC)"
+                  autocomplete="off"
+                  required
+                  class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:bg-white focus:outline-none font-medium"
+                >
+              </div>
+
+              <div>
+                <label for="doubt-faculty" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] mr-1">4</span>
+                  Faculty
+                </label>
+                <select id="doubt-faculty" onchange="app.onDoubtFacultyChange(this.value)" disabled required class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none font-medium disabled:opacity-60">
+                  <option value="">Enter section first...</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Step 5: Question Details -->
+            <div class="space-y-4 pt-4 border-t border-slate-100">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="doubt-subject" class="block text-xs font-semibold text-slate-700 mb-1">Subject *</label>
+                  <input type="text" id="doubt-subject" required placeholder="Auto-fills on faculty selection or type subject" class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+                <div>
+                  <label for="doubt-title" class="block text-xs font-semibold text-slate-700 mb-1">Question Title *</label>
+                  <input type="text" id="doubt-title" required placeholder="Short summary of your doubt" class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+              </div>
+
+              <div>
+                <label for="doubt-desc" class="block text-xs font-semibold text-slate-700 mb-1">Describe Your Doubt *</label>
+                <textarea id="doubt-desc" rows="3" required placeholder="Explain what you're stuck on..." class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+              </div>
+
+              <div>
+                <label for="doubt-code" class="block text-xs font-semibold text-slate-700 mb-1">Code Snippet (Optional)</label>
+                <textarea id="doubt-code" rows="2" placeholder="// Paste code if applicable" class="w-full bg-slate-900 text-emerald-400 font-mono text-xs rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+              </div>
+
+              <div class="flex items-center justify-between pt-2">
+                <label class="inline-flex items-center space-x-2 text-xs text-slate-600 cursor-pointer">
+                  <input type="checkbox" id="doubt-urgent" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                  <span>Mark as <strong class="text-rose-600">Urgent</strong></span>
+                </label>
+
+                <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-sm transition flex items-center space-x-2">
+                  <i class="fa-solid fa-paper-plane"></i>
+                  <span>Post Doubt</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Student Posted Doubts Feed -->
+        <div class="space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center space-x-2">
+              <h2 class="text-base font-bold text-slate-900">Your Doubts</h2>
+              <span id="doubts-count-label" class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full font-medium">0</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" id="doubts-search" oninput="app.renderStudentDoubts()" placeholder="Search doubts..." class="bg-white border border-slate-200 text-xs rounded-lg pl-7 pr-3 py-1.5 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+                <button type="button" onclick="app.setDoubtFilter('all')" id="df-all" class="px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm">All</button>
+                <button type="button" onclick="app.setDoubtFilter('open')" id="df-open" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">Open</button>
+                <button type="button" onclick="app.setDoubtFilter('resolved')" id="df-resolved" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">Solved</button>
+                <button type="button" onclick="app.setDoubtFilter('cancelled')" id="df-cancelled" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">Cancelled</button>
+              </div>
+            </div>
+          </div>
+          <div id="doubts-feed-container" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- STUDENT TAB 2: BOOK APPOINTMENT (Type -> Branch -> Section -> Faculty) -->
+      <section id="tab-booking" class="student-tab hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-6">
+          <div class="border-b border-slate-100 pb-4">
+            <h1 class="text-xl font-bold text-slate-900">Book a Faculty Appointment</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Select Appointment Type &rarr; Branch &rarr; Section &rarr; Faculty.</p>
+          </div>
+
+          <form id="booking-form" onsubmit="app.submitAppointment(event)" class="space-y-6">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] mr-1.5">1</span>
+                Select Appointment Type
+              </label>
+              <div id="booking-type-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-100">
+              <div>
+                <label for="booking-branch" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] mr-1">2</span>
+                  Branch
+                </label>
+                <select id="booking-branch" onchange="app.onBookingBranchChange(this.value)" required class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none font-medium"></select>
+              </div>
+
+              <div>
+                <label for="booking-section" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] mr-1">3</span>
+                  Section
+                </label>
+                <input
+                  type="text"
+                  id="booking-section"
+                  list="section-suggestions"
+                  oninput="app.onBookingSectionChange(this.value)"
+                  placeholder="Enter section (e.g. K2P26XC)"
+                  autocomplete="off"
+                  required
+                  class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:bg-white focus:outline-none font-medium"
+                >
+              </div>
+
+              <div>
+                <label for="booking-faculty" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                  <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] mr-1">4</span>
+                  Faculty
+                </label>
+                <select id="booking-faculty" onchange="app.onBookingFacultyChange(this.value)" disabled required class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none font-medium disabled:opacity-60">
+                  <option value="">Enter section first...</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="booking-faculty-preview" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
+
+            <div class="space-y-4 pt-4 border-t border-slate-100">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+                <div>
+                  <label for="booking-date" class="block text-xs font-semibold text-slate-700 mb-1">Preferred Date *</label>
+                  <input type="date" id="booking-date" required class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+
+                <div class="bg-brand-50/70 border border-brand-100 rounded-xl p-3 flex items-center space-x-2.5 text-xs text-brand-800">
+                  <i class="fa-regular fa-clock text-brand-600 text-sm shrink-0"></i>
+                  <span>The <strong>faculty will schedule</strong> and confirm your exact meeting time after reviewing your request.</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Meeting Mode</label>
+                  <div class="flex gap-3">
+                    <label class="flex-1 flex items-center space-x-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer text-xs font-semibold">
+                      <input type="radio" name="booking-mode" value="in-person" checked class="text-brand-600">
+                      <span><i class="fa-solid fa-door-open text-brand-600 mr-1"></i> In-Person</span>
+                    </label>
+                    <label class="flex-1 flex items-center space-x-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer text-xs font-semibold">
+                      <input type="radio" name="booking-mode" value="virtual" class="text-brand-600">
+                      <span><i class="fa-solid fa-video text-sky-600 mr-1"></i> Virtual Meet</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="booking-subject" class="block text-xs font-semibold text-slate-700 mb-1">Topic / Subject *</label>
+                  <input type="text" id="booking-subject" required placeholder="e.g. Project review or concept doubt" class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+              </div>
+
+              <div>
+                <label for="booking-agenda" class="block text-xs font-semibold text-slate-700 mb-1">Agenda / Notes *</label>
+                <textarea id="booking-agenda" rows="2" required placeholder="What would you like to discuss?" class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+              </div>
+
+              <div class="flex justify-end pt-2">
+                <button type="submit" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-sm transition flex items-center space-x-2">
+                  <i class="fa-solid fa-calendar-check"></i>
+                  <span>Request Appointment</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- STUDENT TAB 3: MY ACTIVITY -->
+      <section id="tab-activity" class="student-tab hidden space-y-6">
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-bold text-slate-900">My Booked Appointments</h2>
+            <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+              <button type="button" onclick="app.setAptFilter('all')" id="af-all" class="px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm">All</button>
+              <button type="button" onclick="app.setAptFilter('pending')" id="af-pending" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">Pending</button>
+              <button type="button" onclick="app.setAptFilter('confirmed')" id="af-confirmed" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">Confirmed</button>
+              <button type="button" onclick="app.setAptFilter('cancelled')" id="af-cancelled" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">Cancelled</button>
+            </div>
+          </div>
+          <div id="student-appointments-list" class="space-y-3"></div>
+        </div>
+
+        <div class="space-y-3 pt-4 border-t border-slate-200">
+          <h2 class="text-lg font-bold text-slate-900">My Doubt History</h2>
+          <div id="student-activity-doubts" class="space-y-3"></div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ====================================================== -->
+    <!-- FACULTY INTERFACE (Appointments + Doubt Solving)       -->
+    <!-- ====================================================== -->
+    <div id="faculty-workspace" class="hidden space-y-6">
+
+      <!-- Faculty Summary Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Pending Requests</p>
+          <p id="fac-stat-pending" class="text-xl font-extrabold text-amber-600 mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Confirmed Slots</p>
+          <p id="fac-stat-confirmed" class="text-xl font-extrabold text-emerald-600 mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Open Doubts</p>
+          <p id="fac-stat-open-doubts" class="text-xl font-extrabold text-brand-600 mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Solved Doubts</p>
+          <p id="fac-stat-solved-doubts" class="text-xl font-extrabold text-slate-800 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- FACULTY TAB 1: APPOINTMENT APPROVAL & TIME SCHEDULING -->
+      <section id="tab-fac-appointments" class="faculty-tab space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900">Student Appointment Requests</h1>
+            <p class="text-xs text-slate-500">Review incoming requests, assign a meeting time, and approve.</p>
+          </div>
+          <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+            <button type="button" onclick="app.setFacAptFilter('all')" id="faf-all" class="px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm">All</button>
+            <button type="button" onclick="app.setFacAptFilter('pending')" id="faf-pending" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">Pending</button>
+            <button type="button" onclick="app.setFacAptFilter('confirmed')" id="faf-confirmed" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">Confirmed</button>
+          </div>
+        </div>
+
+        <div id="faculty-appointments-list" class="space-y-3"></div>
+      </section>
+
+      <!-- FACULTY TAB 2: DOUBT SOLVING QUEUE -->
+      <section id="tab-fac-doubts" class="faculty-tab hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold text-slate-900">Student Doubts Queue</h1>
+            <p class="text-xs text-slate-500">Open any student doubt to write a verified solution.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" id="fac-doubts-search" oninput="app.renderFacultyDoubts()" placeholder="Search student doubts..." class="bg-white border border-slate-200 text-xs rounded-lg pl-7 pr-3 py-1.5 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+            <div class="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+              <button type="button" onclick="app.setFacDoubtFilter('all')" id="fdf-all" class="px-2.5 py-1 rounded-md font-semibold bg-white text-slate-900 shadow-sm">All</button>
+              <button type="button" onclick="app.setFacDoubtFilter('open')" id="fdf-open" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">Pending</button>
+              <button type="button" onclick="app.setFacDoubtFilter('resolved')" id="fdf-resolved" class="px-2.5 py-1 rounded-md font-semibold text-slate-600">Solved</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="faculty-doubts-list" class="space-y-3"></div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- Shared Datalist for Section Suggestions -->
+  <datalist id="section-suggestions"></datalist>
+
+  <!-- MODAL: VIEW / SOLVE DOUBT -->
+  <div id="modal-doubt-details" class="fixed inset-0 z-50 flex items-center justify-center p-4 hidden">
+    <div class="modal-backdrop fixed inset-0" onclick="app.closeDoubtDetailModal()"></div>
+
+    <div class="modal-content relative bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-10 max-h-[90vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <span id="detail-category-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-brand-500/20 text-brand-300">Category</span>
+          <span id="detail-status-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Open</span>
+        </div>
+        <button onclick="app.closeDoubtDetailModal()" class="text-slate-400 hover:text-white transition">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div>
+          <p id="detail-meta" class="text-xs text-slate-500">CSE • K2P26XC • Subject</p>
+          <h2 id="detail-doubt-title" class="text-lg font-bold text-slate-900 mt-1">Doubt Title</h2>
+          <p id="detail-assigned-teacher" class="text-xs font-semibold text-brand-600 mt-1">Addressed to: Faculty</p>
+        </div>
+
+        <div id="detail-doubt-body" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50 p-3.5 rounded-xl border border-slate-100"></div>
+
+        <div id="detail-code-wrapper" class="hidden">
+          <pre id="detail-doubt-code" class="code-preview font-mono text-xs"></pre>
+        </div>
+
+        <div class="border-t border-slate-100 pt-4 space-y-3">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Answers (<span id="detail-answers-count">0</span>)</h4>
+          <div id="detail-answers-list" class="space-y-3"></div>
+        </div>
+
+        <div class="border-t border-slate-100 pt-4">
+          <label class="block text-xs font-bold text-slate-700 mb-1">
+            <span id="reply-box-title">Add Reply</span>
+            <span id="reply-as-label" class="font-normal text-slate-500"></span>
+          </label>
+          <textarea id="detail-reply-input" rows="3" placeholder="Write your solution or follow-up..." class="w-full bg-slate-50 border border-slate-200 text-sm rounded-xl p-2.5 focus:ring-2 focus:ring-brand-500 focus:outline-none"></textarea>
+          <div class="flex justify-end mt-2">
+            <button onclick="app.submitDoubtReply()" id="reply-submit-btn" class="bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition">Post Reply</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
